@@ -92,6 +92,19 @@ Un agent part sans contexte et peut rendre une conclusion fausse sur un ton sûr
   - Il ne coche jamais une case qu'il n'a pas jouée et n'en déduit aucune d'une autre. Il met à jour le commentaire « Recette » en place (`gh api -X PATCH repos/<owner>/<repo>/issues/comments/<id>`), jamais un nouveau commentaire, et rend un résumé : cochées, échecs, bloquées.
   - Le développeur finit les cases restantes et relit les coches de l'agent. 🧍 La validation n°3 ne change pas : pas de merge sans son accord explicite.
 
+### Garde-fous outillés
+
+Une règle qui compte ne tient pas à une phrase de `CLAUDE.md` : l'agent l'oublie, ou la lit autrement. Ce qui peut se vérifier par une commande se vérifie par une commande ; ce qui engage le développeur passe par une confirmation. Modèles dans `templates/claude/` de ce repo, à copier dans `.claude/` du repo cible :
+
+- **Hook `PreToolUse` sur `Bash`** (`guard-validation.sh`) : décision `ask` avant `git commit`, `git push`, `gh pr create|merge|ready`, `gh issue close`. Elle l'emporte sur les règles `allow`, donc ces commandes ne figurent pas dans `permissions.allow`. C'est l'application de « 🧍 pas de commit sans accord ».
+- **Hook `SessionStart`** (`welcome.sh`) : quelques règles courtes et la branche courante, rien de plus. Le détail vit dans `CLAUDE.md` et les skills, chargés à la demande.
+- **Hook `PostToolUse` sur `Write|Edit`** (`format.sh`) : le formateur de l'app qui porte le fichier. À adapter à la stack relevée à l'étape 1.
+- **Pas de hook `Stop` qui rejoue la suite complète** : il contredit « boucle de travail = le test en cours, un seul run complet avant la review ».
+- **Skill `open-pr`** et son script `pr-check.sh <PR>` : contrôle `(#N)`, `Closes #N`, cartes de la PR et de l'issue, colonne commune, PR liée. Sort en 1 au premier écart. « Liée » ne s'affirme qu'après un 0.
+- **Skill `epic-end`** et son script `epic-sweep.sh <slug>` : balayage des cartes de l'epic en une requête GraphQL aliasée, sortie en 1 si une carte contredit sa PR. Quand il est installé, il remplace l'agent D2 pour le balayage (D2 reste utile sans script).
+
+Les scripts déduisent le dépôt de `gh repo view` : aucun nom en dur. Les ids du Project restent dans la doc du repo.
+
 **Toutes les 2 ou 3 epics** : `improve-codebase-architecture`. 🧍 Le développeur choisit les refactos.
 
 ## Étapes
@@ -102,6 +115,7 @@ Un agent part sans contexte et peut rendre une conclusion fausse sur un ton sûr
 - L'outillage de test déjà en place, niveau par niveau, et la CI (`.github/workflows/`).
 - Le tracker et ses conventions : format des titres, labels (`epic:*`), milestones, branche par défaut ; le Project et son Action de board, s'ils existent.
 - Si le repo fait partie d'un ensemble multi-repos (api, web, mobile…), repère-le et note les liens.
+- `.claude/` : `settings.json`, hooks et skills de projet existants. Un gabarit hérité d'un autre projet est fréquent (outils d'une autre stack, hook `Stop` qui rejoue tout) : compare-le aux commandes réelles. Vérifie aussi `.gitignore` : un `.claude/` ignoré en bloc fait que hooks et skills ne sont ni relus ni partagés avec les worktrees.
 - Vérifie que les skills Matt Pocock sont disponibles. Sinon, signale-le et indique l'installation : https://github.com/mattpocock/skills.
 
 **Une décision documentée dans un ADR prime sur ce skill.** Si un ADR contredit une règle ci-dessus (par exemple le choix d'un outil de test), garde l'ADR et signale l'écart. Ne le renverse jamais en silence.
@@ -128,6 +142,8 @@ Présente au développeur :
 - `### Fin d'epic` : mutation de l'epic, récap, procédure de test, commentaires « Fin d'epic » et « Recette », accord avant merge, « faite » = PR mergée dans l'epic ;
 - `### Preuve et review`, `### Délégation` (D1 à D3), `### Tests`, `### Versions` ;
 - `### Commandes` : les commandes réelles de l'étape 1, et les noms que seul le repo connaît (scène de dev, scène de recette, doc de mutation, snapshot OpenAPI, branche de production, ids du Project).
+
+**`.claude/`** (voir « Garde-fous outillés ») : copie depuis `templates/claude/` de ce repo les hooks `guard-validation.sh` et `welcome.sh`, les skills `open-pr` et `epic-end` avec leurs scripts, et un `format.sh` adapté à la stack. Écris ou corrige `settings.json` : `permissions.allow` avec les commandes réelles de l'étape 1 (sans `git commit`, `git push` ni `gh pr create|merge`), les trois hooks, aucun hook `Stop` de suite complète. N'écrase pas un `settings.json` existant : montre le diff à l'étape 2. Rends les scripts exécutables, joue `pr-check.sh` sur une PR récente et `epic-sweep.sh` sur une epic existante avant de livrer. Si `.gitignore` exclut `.claude/`, propose de n'ignorer que `settings.local.json` et `worktrees/`.
 
 **`.github/pull_request_template.md`** : crée-le s'il n'existe pas. S'il existe, ajoute seulement les sections manquantes :
 

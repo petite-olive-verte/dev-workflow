@@ -11,6 +11,7 @@ un board qui suit le travail.
 | Chemin | Rôle |
 |---|---|
 | `skills/setup-dev-workflow/SKILL.md` | Le skill qui installe le workflow dans un repo (`CLAUDE.md`, template de PR, template d'issue). C'est aussi la **seule source** des règles. |
+| `templates/claude/` | Les garde-fous outillés, à copier dans `.claude/` du repo cible : hooks (`guard-validation.sh`, `welcome.sh`, `format.sh`), skills `open-pr` et `epic-end` avec leurs scripts de vérification (`pr-check.sh`, `epic-sweep.sh`). Le skill `setup-dev-workflow` les installe. |
 
 ## Le flow en bref
 
