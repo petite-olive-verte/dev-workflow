@@ -16,7 +16,7 @@ un board qui suit le travail.
 
 1. **Une fois par repo** : `setup-dev-workflow`, puis `setup-matt-pocock-skills`.
 2. **Par epic** : `grill-with-docs` sur le lot, `to-tickets` si le découpage est mauvais, une branche `epic/<slug>`, des fixtures pour tester sur dev.
-3. **Par issue** : `implement` (TDD, mutation, `code-review`), arrêt avant commit, PR « Closes #N » vers l'epic.
+3. **Par issue** : `implement` (TDD, `code-review` ; la mutation se joue une fois par epic, sauf hors epic), arrêt avant commit, PR « Closes #N » vers l'epic, sans CI ; plusieurs issues indépendantes peuvent se mener en parallèle.
 4. **Fin d'epic** : récap, procédure de test, recette à cases à cocher, accord avant le merge.
 5. **Toutes les 2 ou 3 epics** : `improve-codebase-architecture`.
 
