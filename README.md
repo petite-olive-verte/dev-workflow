@@ -14,7 +14,9 @@ un board qui suit le travail.
 | `skills/setup-dev-workflow/SKILL.md` | Le skill qui installe le workflow dans un repo (`CLAUDE.md`, config, template de PR, template d'issue). C'est aussi la **seule source** des règles. |
 | `skills/open-pr/`, `skills/epic-end/` | Ouvrir une PR et finir une epic, avec leurs scripts de vérification (`pr-check.sh`, `epic-sweep.sh`). |
 | `hooks/` | Les garde-fous de session : `guard-validation.sh` (confirmation avant commit, push, PR, merge, fermeture d'issue) et `welcome.sh` (rappel des règles). Inactifs dans un repo sans `.claude/dev-workflow.json`. |
+| `skills/blast-radius/` | L'enveloppe du `blast-radius` de pstack : le modèle peut la lancer (l'amont ne le permet pas), elle lit le fichier amont à chaque appel et écarte l'`arena`. Déclenchée par `issue-scope.sh --shared`. |
 | `scripts/config.sh` | La lecture de `.claude/dev-workflow.json`, partagée par les hooks et les scripts. |
+| `scripts/upstream-skill.sh` | Le chemin du `SKILL.md` d'un skill amont installé, lu dans `installed_plugins.json` (le cache est versionné). |
 | `templates/` | Ce qui reste propre à chaque repo : le modèle de config (`dev-workflow.json`) et le hook `format.sh`, à adapter à la stack. |
 | `tests/` | Les tests des hooks, des scripts et du manifeste : `bash tests/run.sh`. |
 
