@@ -25,6 +25,37 @@ Les détails, les agents délégués (D1 à D3) et les règles de test, de board
 
 ## Installer
 
+### Les amonts, une fois par machine
+
+Deux plugins, chacun depuis le dépôt de son auteur, jamais copiés ni modifiés ici :
+[Matt Pocock](https://github.com/mattpocock/skills) et [pstack](https://github.com/cursor/plugins/tree/main/pstack)
+(Lauren Tan, Cursor). Une seule installation de chacun : deux plugins du même nom se masquent, et la
+session tourne alors sur une version qu'on n'a pas choisie.
+
+```bash
+claude plugin marketplace add mattpocock/skills
+claude plugin install mattpocock-skills@mattpocock
+claude plugin marketplace add cursor/plugins
+claude plugin install pstack@cursor-plugins
+```
+
+L'auto-update est coupé par défaut pour une marketplace tierce. On l'active dans `~/.claude/settings.json`,
+sur l'entrée de chaque marketplace (la CLI n'a pas d'option pour ça ; `/plugin` > Marketplaces le fait aussi) :
+
+```json
+"extraKnownMarketplaces": {
+  "mattpocock": { "source": { "source": "github", "repo": "mattpocock/skills" }, "autoUpdate": true },
+  "cursor-plugins": { "source": { "source": "github", "repo": "cursor/plugins" }, "autoUpdate": true }
+}
+```
+
+Puis, dans une session neuve : `/pstack:setup-pstack`. Il écrit `~/.claude/rules/pstack-models.md` (un
+modèle par rôle ; sous Claude Code, Grok n'existe pas : les rôles « code » prennent le modèle de la session).
+
+Vérifier : `claude plugin list` montre une seule entrée `mattpocock-skills` et une entrée `pstack`.
+
+### Ce dépôt
+
 ```bash
 git clone git@github.com:petite-olive-verte/dev-workflow.git ~/Dev/dev-workflow
 ln -s ~/Dev/dev-workflow/skills/setup-dev-workflow ~/.claude/skills/setup-dev-workflow
