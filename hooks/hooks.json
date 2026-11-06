@@ -1,0 +1,11 @@
+{
+  "description": "Garde-fous du workflow : accueil de session et confirmation avant les gestes qui engagent le développeur. Inactifs dans un repo sans .claude/dev-workflow.json.",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/welcome.sh" } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/guard-validation.sh" } ] }
+    ]
+  }
+}

@@ -94,16 +94,19 @@ Un agent part sans contexte et peut rendre une conclusion fausse sur un ton sûr
 
 ### Garde-fous outillés
 
-Une règle qui compte ne tient pas à une phrase de `CLAUDE.md` : l'agent l'oublie, ou la lit autrement. Ce qui peut se vérifier par une commande se vérifie par une commande ; ce qui engage le développeur passe par une confirmation. Modèles dans `templates/claude/` de ce repo, à copier dans `.claude/` du repo cible :
+Une règle qui compte ne tient pas à une phrase de `CLAUDE.md` : l'agent l'oublie, ou la lit autrement. Ce qui peut se vérifier par une commande se vérifie par une commande ; ce qui engage le développeur passe par une confirmation. Ces garde-fous vivent dans le **plugin `dev-workflow`**, installé une fois par machine : ils ne se copient plus dans les repos, et une correction faite dans le plugin atteint tous les repos. Ils ne s'activent que dans un repo qui a `.claude/dev-workflow.json` (modèle : `${CLAUDE_PLUGIN_ROOT}/templates/dev-workflow.json`).
 
-- **Hook `PreToolUse` sur `Bash`** (`guard-validation.sh`) : décision `ask` avant `git commit`, `git push`, `gh pr create|merge|ready`, `gh issue close`. Elle l'emporte sur les règles `allow`, donc ces commandes ne figurent pas dans `permissions.allow`. C'est l'application de « 🧍 pas de commit sans accord ».
-- **Hook `SessionStart`** (`welcome.sh`) : quelques règles courtes et la branche courante, rien de plus. Le détail vit dans `CLAUDE.md` et les skills, chargés à la demande.
-- **Hook `PostToolUse` sur `Write|Edit`** (`format.sh`) : le formateur de l'app qui porte le fichier. À adapter à la stack relevée à l'étape 1.
+- **Hook `PreToolUse` sur `Bash`** (`hooks/guard-validation.sh` du plugin) : décision `ask` avant `git commit`, `git push`, `gh pr create|merge|ready`, `gh issue close`. Elle l'emporte sur les règles `allow`, donc ces commandes ne figurent pas dans `permissions.allow`. C'est l'application de « 🧍 pas de commit sans accord ».
+- **Hook `SessionStart`** (`hooks/welcome.sh` du plugin) : quelques règles courtes et la branche courante, rien de plus. Le détail vit dans `CLAUDE.md` et les skills, chargés à la demande.
+- **Skill `/dev-workflow:open-pr`** et son script `pr-check.sh <PR>` : contrôle `(#N)`, `Closes #N`, cartes de la PR et de l'issue, colonne commune, PR liée. Sort en 1 au premier écart. « Liée » ne s'affirme qu'après un 0.
+- **Skill `/dev-workflow:epic-end`** et son script `epic-sweep.sh <slug>` : balayage des cartes de l'epic en une requête GraphQL aliasée, sortie en 1 si une carte contredit sa PR. Il remplace l'agent D2 pour le balayage (D2 reste utile sans script).
+
+Restent propres à chaque repo, dans son `.claude/` :
+
+- **Hook `PostToolUse` sur `Write|Edit`** (`format.sh`, modèle dans `${CLAUDE_PLUGIN_ROOT}/templates/claude/hooks/format.sh`) : le formateur de l'app qui porte le fichier. À adapter à la stack relevée à l'étape 1.
 - **Pas de hook `Stop` qui rejoue la suite complète** : il contredit « boucle de travail = le test en cours, un seul run complet avant la review ».
-- **Skill `open-pr`** et son script `pr-check.sh <PR>` : contrôle `(#N)`, `Closes #N`, cartes de la PR et de l'issue, colonne commune, PR liée. Sort en 1 au premier écart. « Liée » ne s'affirme qu'après un 0.
-- **Skill `epic-end`** et son script `epic-sweep.sh <slug>` : balayage des cartes de l'epic en une requête GraphQL aliasée, sortie en 1 si une carte contredit sa PR. Quand il est installé, il remplace l'agent D2 pour le balayage (D2 reste utile sans script).
 
-Les scripts déduisent le dépôt de `gh repo view` : aucun nom en dur. Les ids du Project restent dans la doc du repo.
+Les scripts déduisent le dépôt de `gh repo view`, et lisent le reste dans `.claude/dev-workflow.json` : nom du projet, développeur, langue, branche par défaut, préfixe des branches d'epic, owner et n° du Project, noms des colonnes. Aucun nom en dur dans le plugin.
 
 **Toutes les 2 ou 3 epics** : `improve-codebase-architecture`. 🧍 Le développeur choisit les refactos.
 
@@ -143,7 +146,7 @@ Présente au développeur :
 - `### Preuve et review`, `### Délégation` (D1 à D3), `### Tests`, `### Versions` ;
 - `### Commandes` : les commandes réelles de l'étape 1, et les noms que seul le repo connaît (scène de dev, scène de recette, doc de mutation, snapshot OpenAPI, branche de production, ids du Project).
 
-**`.claude/`** (voir « Garde-fous outillés ») : copie depuis `templates/claude/` de ce repo les hooks `guard-validation.sh` et `welcome.sh`, les skills `open-pr` et `epic-end` avec leurs scripts, et un `format.sh` adapté à la stack. Écris ou corrige `settings.json` : `permissions.allow` avec les commandes réelles de l'étape 1 (sans `git commit`, `git push` ni `gh pr create|merge`), les trois hooks, aucun hook `Stop` de suite complète. N'écrase pas un `settings.json` existant : montre le diff à l'étape 2. Rends les scripts exécutables, joue `pr-check.sh` sur une PR récente et `epic-sweep.sh` sur une epic existante avant de livrer. Si `.gitignore` exclut `.claude/`, propose de n'ignorer que `settings.local.json` et `worktrees/`.
+**`.claude/`** (voir « Garde-fous outillés ») : vérifie que le plugin `dev-workflow` est installé (`claude plugin list`), sinon donne sa commande d'installation (README de ce dépôt). Écris `.claude/dev-workflow.json` à partir de `${CLAUDE_PLUGIN_ROOT}/templates/dev-workflow.json` et remplis chaque clé : nom du projet, prénom du développeur et langue (demande-les s'ils ne se lisent nulle part), branche par défaut et préfixe des branches d'epic relevés à l'étape 1, owner, n°, id et id du champ Status du Project, noms et ids réels des colonnes (une requête GraphQL sur le Project, ou la doc du repo). Aucune valeur du gabarit ne reste. Ajoute un `format.sh` adapté à la stack. Écris ou corrige `settings.json` : `permissions.allow` avec les commandes réelles de l'étape 1 (sans `git commit`, `git push` ni `gh pr create|merge`), le seul hook `format.sh` (les deux autres viennent du plugin), aucun hook `Stop` de suite complète. Si le repo a d'anciennes copies (`.claude/hooks/guard-validation.sh`, `welcome.sh`, `.claude/skills/open-pr`, `epic-end`), propose de les retirer : elles doubleraient les hooks du plugin. N'écrase pas un `settings.json` existant : montre le diff à l'étape 2. Joue `${CLAUDE_PLUGIN_ROOT}/skills/open-pr/scripts/pr-check.sh <PR>` sur une PR récente et `${CLAUDE_PLUGIN_ROOT}/skills/epic-end/scripts/epic-sweep.sh <slug>` sur une epic existante, depuis le repo, avant de livrer. Si `.gitignore` exclut `.claude/`, propose de n'ignorer que `settings.local.json` et `worktrees/`.
 
 **`.github/pull_request_template.md`** : crée-le s'il n'existe pas. S'il existe, ajoute seulement les sections manquantes :
 

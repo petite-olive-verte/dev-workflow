@@ -5,11 +5,11 @@ description: Finir une epic : balayer les cartes, présenter le récap et la pro
 
 # Fin d'epic
 
-La recette est toujours faite par le développeur. Les tests de l'agent ne la remplacent pas, et l'agent ne coche aucune case à sa place (sauf l'agent testeur D3, pour les cases qu'il a réellement jouées, avec sa preuve).
+La recette est toujours faite par le développeur. Les tests de l'agent ne la remplacent pas, et l'agent ne coche aucune case à sa place. Seule exception, l'agent testeur D3 : il coche les cases qu'il a réellement jouées, chacune avec sa preuve et la marque « (agent) » ; le développeur finit les autres et relit les coches de l'agent.
 
 ## 0. Balayer les cartes
 
-`.claude/skills/epic-end/scripts/epic-sweep.sh <slug>` (le slug du label `epic:<slug>`). Une requête pour toutes les issues, jamais `gh project item-list`. Le script sort en 1 si une carte contredit sa PR. On corrige, puis on relance jusqu'à 0. Même balayage à la reprise d'une epic.
+`"${CLAUDE_SKILL_DIR}/scripts/epic-sweep.sh" <slug>` (le slug du label `epic:<slug>`), lancé depuis le repo. Une requête pour toutes les issues, jamais `gh project item-list`. Le script sort en 1 si une carte contredit sa PR. On corrige, puis on relance jusqu'à 0. Même balayage à la reprise d'une epic.
 
 ## 1. Mutation de l'epic
 

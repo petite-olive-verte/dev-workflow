@@ -1,6 +1,6 @@
 # dev-workflow
 
-Mon workflow de développement avec Claude Code, versionné.
+Mon workflow de développement avec Claude Code, versionné, sous forme de plugin.
 
 Il s'appuie sur les skills de [Matt Pocock](https://github.com/mattpocock/skills) et ajoute mes règles :
 une epic par lot d'issues, des validations humaines, des tests à trois niveaux, une PR liée à son issue,
@@ -10,29 +10,71 @@ un board qui suit le travail.
 
 | Chemin | Rôle |
 |---|---|
-| `skills/setup-dev-workflow/SKILL.md` | Le skill qui installe le workflow dans un repo (`CLAUDE.md`, template de PR, template d'issue). C'est aussi la **seule source** des règles. |
-| `templates/claude/` | Les garde-fous outillés, à copier dans `.claude/` du repo cible : hooks (`guard-validation.sh`, `welcome.sh`, `format.sh`), skills `open-pr` et `epic-end` avec leurs scripts de vérification (`pr-check.sh`, `epic-sweep.sh`). Le skill `setup-dev-workflow` les installe. |
+| `.claude-plugin/` | Le manifeste du plugin (`plugin.json`, avec ses dépendances `mattpocock-skills` et `pstack`) et sa marketplace (`marketplace.json`). |
+| `skills/setup-dev-workflow/SKILL.md` | Le skill qui installe le workflow dans un repo (`CLAUDE.md`, config, template de PR, template d'issue). C'est aussi la **seule source** des règles. |
+| `skills/open-pr/`, `skills/epic-end/` | Ouvrir une PR et finir une epic, avec leurs scripts de vérification (`pr-check.sh`, `epic-sweep.sh`). |
+| `hooks/` | Les garde-fous de session : `guard-validation.sh` (confirmation avant commit, push, PR, merge, fermeture d'issue) et `welcome.sh` (rappel des règles). Inactifs dans un repo sans `.claude/dev-workflow.json`. |
+| `scripts/config.sh` | La lecture de `.claude/dev-workflow.json`, partagée par les hooks et les scripts. |
+| `templates/` | Ce qui reste propre à chaque repo : le modèle de config (`dev-workflow.json`) et le hook `format.sh`, à adapter à la stack. |
+| `tests/` | Les tests des hooks, des scripts et du manifeste : `bash tests/run.sh`. |
 
 ## Le flow en bref
 
-1. **Une fois par repo** : `setup-dev-workflow`, puis `setup-matt-pocock-skills`.
-2. **Par epic** : `grill-with-docs` sur le lot, `to-tickets` si le découpage est mauvais, une branche `epic/<slug>`, des fixtures pour tester sur dev.
-3. **Par issue** : `implement` (TDD, `code-review` ; la mutation se joue une fois par epic, sauf hors epic), arrêt avant commit, PR « Closes #N » vers l'epic, sans CI ; plusieurs issues indépendantes peuvent se mener en parallèle.
-4. **Fin d'epic** : récap, procédure de test, recette à cases à cocher, accord avant le merge.
-5. **Toutes les 2 ou 3 epics** : `improve-codebase-architecture`.
+1. **Une fois par machine** : installer le plugin (ci-dessous).
+2. **Une fois par repo** : `/dev-workflow:setup-dev-workflow`, puis `setup-matt-pocock-skills`.
+3. **Par epic** : `grill-with-docs` sur le lot, `to-tickets` si le découpage est mauvais, une branche `epic/<slug>`, des fixtures pour tester sur dev.
+4. **Par issue** : `implement` (TDD, `code-review` ; la mutation se joue une fois par epic, sauf hors epic), arrêt avant commit, PR « Closes #N » vers l'epic, sans CI ; plusieurs issues indépendantes peuvent se mener en parallèle.
+5. **Fin d'epic** : récap, procédure de test, recette à cases à cocher, accord avant le merge.
+6. **Toutes les 2 ou 3 epics** : `improve-codebase-architecture`.
 
 Les détails, les agents délégués (D1 à D3) et les règles de test, de board et de preuve sont dans le skill.
 
 ## Installer
 
 ```bash
-git clone git@github.com:petite-olive-verte/dev-workflow.git ~/Dev/dev-workflow
-ln -s ~/Dev/dev-workflow/skills/setup-dev-workflow ~/.claude/skills/setup-dev-workflow
+claude plugin marketplace add petite-olive-verte/dev-workflow
+claude plugin install dev-workflow@dev-workflow
 ```
 
-Puis, dans un repo : `/setup-dev-workflow`.
+L'installation ajoute aussi ses dépendances, `mattpocock-skills@mattpocock` et `pstack@cursor-plugins`,
+si elles manquent (la marketplace les autorise par `allowCrossMarketplaceDependenciesOn`).
+
+Le dépôt est privé : git l'atteint avec les identifiants de la machine (clé SSH ou `gh auth setup-git`),
+sans token à part. L'auto-update en arrière-plan passe par le même chemin, sans invite ; s'il échoue,
+c'est en silence et l'ancienne version reste. Pour l'activer, dans `~/.claude/settings.json` :
+
+```json
+"extraKnownMarketplaces": {
+  "dev-workflow": { "source": { "source": "github", "repo": "petite-olive-verte/dev-workflow" }, "autoUpdate": true }
+}
+```
+
+Une machine qui avait l'ancienne installation par lien symbolique la retire, sinon deux
+`setup-dev-workflow` se répondent : `rm ~/.claude/skills/setup-dev-workflow`.
+
+## Configurer un repo
+
+`/dev-workflow:setup-dev-workflow` écrit `.claude/dev-workflow.json` à partir de `templates/dev-workflow.json` :
+
+| Clé | Rôle | Défaut si absente |
+|---|---|---|
+| `name` | Le nom du projet, dans l'accueil de session | « de développement » |
+| `developer` | Qui valide, nommé dans les confirmations | « le développeur » |
+| `language` | La langue des échanges | « la langue du repo » |
+| `defaultBranch` | La branche où une PR mergée vaut « Done » | `main` |
+| `epicBranchPrefix` | Le préfixe des branches d'epic | `epic/` |
+| `project.owner`, `project.number` | Le GitHub Project du board | — |
+| `project.id`, `project.statusFieldId` | Les ids GraphQL du Project et de son champ Status, pour déplacer une carte | — |
+| `columns.inProgress`, `inReview`, `inEpic`, `done` | Les noms des colonnes du board | `In progress`, `In review`, `In epic`, `Done` |
+| `columnIds.inProgress`, `inReview`, `inEpic`, `done` | Les ids de ces colonnes | — |
+
+Une valeur vide ou absente prend le défaut ; les défauts vivent dans `scripts/config.sh`. Le dépôt GitHub
+n'est pas dans la config : les scripts le lisent avec `gh repo view`, depuis le répertoire courant.
+
+Sans ce fichier, les hooks se taisent et les scripts refusent de tourner (sortie 2), avec un message qui le dit.
 
 ## Mettre à jour
 
-On modifie `skills/setup-dev-workflow/SKILL.md` dans ce repo, jamais la copie de `~/.claude/skills/`
-(un lien symbolique les confond). On commite et on pousse.
+On modifie ce dépôt, on lance `bash tests/run.sh`, on commite et on pousse sur `main`. Le plugin n'a
+pas de numéro de version : chaque commit de `main` en est une, et les machines en auto-update la
+reçoivent au démarrage d'une session.
