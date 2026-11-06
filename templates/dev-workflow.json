@@ -21,5 +21,15 @@
     "inReview": "",
     "inEpic": "",
     "done": ""
+  },
+  "apps": { "api": "api/", "web": "web/" },
+  "triage": {
+    "labels": { "simple": "simple", "complex": "complexe" },
+    "paths": {
+      "contract": ["api/openapi/"],
+      "migrations": ["api/migrations/"],
+      "rights": [],
+      "shared": []
+    }
   }
 }

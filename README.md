@@ -67,6 +67,12 @@ Une machine qui avait l'ancienne installation par lien symbolique la retire, sin
 | `project.id`, `project.statusFieldId` | Les ids GraphQL du Project et de son champ Status, pour déplacer une carte | — |
 | `columns.inProgress`, `inReview`, `inEpic`, `done` | Les noms des colonnes du board | `In progress`, `In review`, `In epic`, `Done` |
 | `columnIds.inProgress`, `inReview`, `inEpic`, `done` | Les ids de ces colonnes | — |
+| `apps` | Le dossier de chaque app (`{"web": "web/"}`), pour le critère « une seule app » du tri | — (critère incertain) |
+| `triage.labels.simple`, `triage.labels.complex` | Les labels du tri | `simple`, `complexe` |
+| `triage.paths.contract`, `migrations`, `rights`, `shared` | Les chemins des critères 2 à 4 du tri : préfixes, `*` et `**` acceptés | — |
+
+Le tri se vérifie sur un diff avec `scripts/issue-scope.sh [<base>]` : sortie 0 si les critères 1 à 4
+tiennent, 1 si l'un tombe ou reste incertain (les critères 5 et 6 restent à juger).
 
 Une valeur vide ou absente prend le défaut ; les défauts vivent dans `scripts/config.sh`. Le dépôt GitHub
 n'est pas dans la config : les scripts le lisent avec `gh repo view`, depuis le répertoire courant.
