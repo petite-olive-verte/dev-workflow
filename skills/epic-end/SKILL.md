@@ -26,6 +26,17 @@ Une fois, avant la PR d'epic, pour chaque app touchée, sur le diff de la featur
 - **« Fin d'epic »** : le récap et la procédure, mis à jour au fil des correctifs. La PR d'epic reprend le même contenu et renvoie vers l'issue.
 - **« Recette »** : un titre par parcours (avec les numéros d'issues), une case `- [ ]` par constat numérotée (A1, A2…), ce qui doit être vrai après « Attendu » ; la branche, les adresses, les comptes, les données de départ, les refus, le non vérifié. Mise à jour dans le même commentaire quand une issue s'ajoute.
 
-## 4. Le merge
+## 4. Apprendre de l'epic : reflect, puis correct
+
+Après le récap, avant la PR d'epic. Les erreurs de l'epic deviennent des mécanismes, pas des phrases de plus dans `CLAUDE.md`. Les deux skills sont ceux de pstack ; ils ne se lancent qu'à la main (`disable-model-invocation`), et ils modifient des skills ou du code : c'est le développeur qui les lance. **On s'arrête** et on lui donne, l'une après l'autre, les deux lignes à taper :
+
+1. `/pstack:reflect` suivi de : « Backlog : en issues GitHub, dans le dépôt du plugin dev-workflow pour ce qui touche le workflow, dans ce repo pour ce qui lui est propre ; jamais dans un autre tracker. Aucune modification de skill sans mon accord. »
+2. `/pstack:correct` suivi de : « Rapport seul : classe les erreurs répétées avec leurs preuves et le niveau d'encodage proposé ; n'applique rien, ne commite rien. » (S'il tente un commit, la confirmation du plugin le montre : la réponse est non.)
+
+Le rapport de `correct` se traite comme une issue de diagnostic : le développeur choisit les classes à encoder, son choix est écrit dans l'issue de l'epic, et chaque classe retenue devient une issue (dépôt du plugin si le mécanisme est générique, ce repo sinon), encodée ensuite par le cycle normal. La règle en prose qu'un mécanisme remplace sort de `CLAUDE.md` dans l'issue du mécanisme, pas avant.
+
+Le commentaire « Fin d'epic » dit ce que les deux skills ont produit (numéros d'issues), ou `skip: reflect/correct — <raison>`.
+
+## 5. Le merge
 
 Pas de merge sans accord explicite du développeur, et tant que ses cases ne sont pas cochées ou ses écarts traités. Ouvrir la PR d'epic avec le skill `open-pr`.
