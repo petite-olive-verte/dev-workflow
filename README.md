@@ -14,7 +14,9 @@ un board qui suit le travail.
 | `skills/setup-dev-workflow/SKILL.md` | Le skill qui installe le workflow dans un repo (`CLAUDE.md`, config, template de PR, template d'issue). C'est aussi la **seule source** des règles. |
 | `skills/open-pr/`, `skills/epic-end/` | Ouvrir une PR et finir une epic, avec leurs scripts de vérification (`pr-check.sh`, `epic-sweep.sh`). |
 | `hooks/` | Les garde-fous de session : `guard-validation.sh` (confirmation avant commit, push, PR, merge, fermeture d'issue) et `welcome.sh` (rappel des règles). Inactifs dans un repo sans `.claude/dev-workflow.json`. |
+| `skills/blast-radius/` | L'enveloppe du `blast-radius` de pstack : le modèle peut la lancer (l'amont ne le permet pas), elle lit le fichier amont à chaque appel et écarte l'`arena`. Déclenchée par `issue-scope.sh --shared`. |
 | `scripts/config.sh` | La lecture de `.claude/dev-workflow.json`, partagée par les hooks et les scripts. |
+| `scripts/upstream-skill.sh` | Le chemin du `SKILL.md` d'un skill amont installé, lu dans `installed_plugins.json` (le cache est versionné). |
 | `templates/` | Ce qui reste propre à chaque repo : le modèle de config (`dev-workflow.json`) et le hook `format.sh`, à adapter à la stack. |
 | `tests/` | Les tests des hooks, des scripts et du manifeste : `bash tests/run.sh`. |
 
@@ -67,6 +69,12 @@ Une machine qui avait l'ancienne installation par lien symbolique la retire, sin
 | `project.id`, `project.statusFieldId` | Les ids GraphQL du Project et de son champ Status, pour déplacer une carte | — |
 | `columns.inProgress`, `inReview`, `inEpic`, `done` | Les noms des colonnes du board | `In progress`, `In review`, `In epic`, `Done` |
 | `columnIds.inProgress`, `inReview`, `inEpic`, `done` | Les ids de ces colonnes | — |
+| `apps` | Le dossier de chaque app (`{"web": "web/"}`), pour le critère « une seule app » du tri | — (critère incertain) |
+| `triage.labels.simple`, `triage.labels.complex` | Les labels du tri | `simple`, `complexe` |
+| `triage.paths.contract`, `migrations`, `rights`, `shared` | Les chemins des critères 2 à 4 du tri : préfixes, `*` et `**` acceptés | — |
+
+Le tri se vérifie sur un diff avec `scripts/issue-scope.sh [<base>]` : sortie 0 si les critères 1 à 4
+tiennent, 1 si l'un tombe ou reste incertain (les critères 5 et 6 restent à juger).
 
 Une valeur vide ou absente prend le défaut ; les défauts vivent dans `scripts/config.sh`. Le dépôt GitHub
 n'est pas dans la config : les scripts le lisent avec `gh repo view`, depuis le répertoire courant.
