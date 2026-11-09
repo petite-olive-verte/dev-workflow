@@ -15,7 +15,9 @@ un board qui suit le travail.
 | `skills/open-pr/`, `skills/epic-end/` | Ouvrir une PR et finir une epic, avec leurs scripts de vérification (`pr-check.sh`, `epic-sweep.sh`). |
 | `hooks/` | Les garde-fous de session : `guard-validation.sh` (confirmation avant commit, push, PR, merge, fermeture d'issue), `welcome.sh` (rappel des règles) et `upstream-check.sh` (contrôle des skills amont, voir plus bas). Inactifs dans un repo sans `.claude/dev-workflow.json`. |
 | `upstream.json` | Les skills amont que le cycle appelle, par plugin. Le seul endroit où on les nomme. |
+| `skills/blast-radius/` | L'enveloppe du `blast-radius` de pstack : le modèle peut la lancer (l'amont ne le permet pas), elle lit le fichier amont à chaque appel et écarte l'`arena`. Déclenchée par `issue-scope.sh --shared`. |
 | `scripts/config.sh` | La lecture de `.claude/dev-workflow.json`, partagée par les hooks et les scripts. |
+| `scripts/upstream-skill.sh` | Le chemin du `SKILL.md` d'un skill amont installé, lu dans `installed_plugins.json` (le cache est versionné). |
 | `templates/` | Ce qui reste propre à chaque repo : le modèle de config (`dev-workflow.json`) et le hook `format.sh`, à adapter à la stack. |
 | `tests/` | Les tests des hooks, des scripts et du manifeste : `bash tests/run.sh`. |
 
@@ -31,6 +33,37 @@ un board qui suit le travail.
 Les détails, les agents délégués (D1 à D3) et les règles de test, de board et de preuve sont dans le skill.
 
 ## Installer
+
+### Les amonts, une fois par machine
+
+Deux plugins, chacun depuis le dépôt de son auteur, jamais copiés ni modifiés ici :
+[Matt Pocock](https://github.com/mattpocock/skills) et [pstack](https://github.com/cursor/plugins/tree/main/pstack)
+(Lauren Tan, Cursor). Une seule installation de chacun : deux plugins du même nom se masquent, et la
+session tourne alors sur une version qu'on n'a pas choisie.
+
+```bash
+claude plugin marketplace add mattpocock/skills
+claude plugin install mattpocock-skills@mattpocock
+claude plugin marketplace add cursor/plugins
+claude plugin install pstack@cursor-plugins
+```
+
+L'auto-update est coupé par défaut pour une marketplace tierce. On l'active dans `~/.claude/settings.json`,
+sur l'entrée de chaque marketplace (la CLI n'a pas d'option pour ça ; `/plugin` > Marketplaces le fait aussi) :
+
+```json
+"extraKnownMarketplaces": {
+  "mattpocock": { "source": { "source": "github", "repo": "mattpocock/skills" }, "autoUpdate": true },
+  "cursor-plugins": { "source": { "source": "github", "repo": "cursor/plugins" }, "autoUpdate": true }
+}
+```
+
+Puis, dans une session neuve : `/pstack:setup-pstack`. Il écrit `~/.claude/rules/pstack-models.md` (un
+modèle par rôle ; sous Claude Code, Grok n'existe pas : les rôles « code » prennent le modèle de la session).
+
+Vérifier : `claude plugin list` montre une seule entrée `mattpocock-skills` et une entrée `pstack`.
+
+### Ce dépôt
 
 ```bash
 claude plugin marketplace add petite-olive-verte/dev-workflow
@@ -68,6 +101,12 @@ Une machine qui avait l'ancienne installation par lien symbolique la retire, sin
 | `project.id`, `project.statusFieldId` | Les ids GraphQL du Project et de son champ Status, pour déplacer une carte | — |
 | `columns.inProgress`, `inReview`, `inEpic`, `done` | Les noms des colonnes du board | `In progress`, `In review`, `In epic`, `Done` |
 | `columnIds.inProgress`, `inReview`, `inEpic`, `done` | Les ids de ces colonnes | — |
+| `apps` | Le dossier de chaque app (`{"web": "web/"}`), pour le critère « une seule app » du tri | — (critère incertain) |
+| `triage.labels.simple`, `triage.labels.complex` | Les labels du tri | `simple`, `complexe` |
+| `triage.paths.contract`, `migrations`, `rights`, `shared` | Les chemins des critères 2 à 4 du tri : préfixes, `*` et `**` acceptés | — |
+
+Le tri se vérifie sur un diff avec `scripts/issue-scope.sh [<base>]` : sortie 0 si les critères 1 à 4
+tiennent, 1 si l'un tombe ou reste incertain (les critères 5 et 6 restent à juger).
 
 Une valeur vide ou absente prend le défaut ; les défauts vivent dans `scripts/config.sh`. Le dépôt GitHub
 n'est pas dans la config : les scripts le lisent avec `gh repo view`, depuis le répertoire courant.
