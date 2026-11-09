@@ -1,0 +1,35 @@
+{
+  "name": "Nom du projet",
+  "developer": "Prénom du développeur",
+  "language": "français",
+  "defaultBranch": "develop",
+  "epicBranchPrefix": "epic/",
+  "project": {
+    "owner": "owner-github",
+    "number": 1,
+    "id": "PVT_…",
+    "statusFieldId": "PVTSSF_…"
+  },
+  "columns": {
+    "inProgress": "In progress",
+    "inReview": "In review",
+    "inEpic": "In epic",
+    "done": "Done"
+  },
+  "columnIds": {
+    "inProgress": "",
+    "inReview": "",
+    "inEpic": "",
+    "done": ""
+  },
+  "apps": { "api": "api/", "web": "web/" },
+  "triage": {
+    "labels": { "simple": "simple", "complex": "complexe" },
+    "paths": {
+      "contract": ["api/openapi/"],
+      "migrations": ["api/migrations/"],
+      "rights": [],
+      "shared": []
+    }
+  }
+}

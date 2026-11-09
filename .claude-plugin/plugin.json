@@ -1,0 +1,6 @@
+{
+  "name": "dev-workflow",
+  "description": "Le workflow de développement d'Olivier : une epic par lot, des validations humaines, des tests à trois niveaux, une PR liée à son issue, un board qui suit le travail. S'appuie sur les skills de Matt Pocock et sur des briques de pstack.",
+  "author": { "name": "Olivier" },
+  "dependencies": ["mattpocock-skills@mattpocock", "pstack@cursor-plugins"]
+}

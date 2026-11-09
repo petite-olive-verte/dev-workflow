@@ -1,0 +1,13 @@
+{
+  "name": "dev-workflow",
+  "owner": { "name": "Olivier" },
+  "description": "Le workflow de développement d'Olivier, en un plugin.",
+  "allowCrossMarketplaceDependenciesOn": ["mattpocock", "cursor-plugins"],
+  "plugins": [
+    {
+      "name": "dev-workflow",
+      "source": "./",
+      "description": "Garde-fous, skills open-pr, epic-end et setup-dev-workflow, paramétrés par .claude/dev-workflow.json dans chaque repo."
+    }
+  ]
+}
