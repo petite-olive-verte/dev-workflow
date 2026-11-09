@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Les critères mécaniques du tri simple / complexe, sur les changements du repo. Lecture seule.
 #   issue-scope.sh [<base>]   compare l'arbre de travail (indexé ou non, fichiers nouveaux compris) à <base> (HEAD par défaut)
+#   issue-scope.sh --shared [<base>]   seulement les critères 2 à 4 : le déclencheur de /dev-workflow:blast-radius
 # Critères vérifiés : 1. une seule app ; 2. pas de contrat d'API ; 3. pas de migration ; 4. ni droits ni code partagé.
 # Les critères 5 (écran ou parcours hors maquette) et 6 (comportement en une phrase) restent à juger.
 # Sort en 0 si les quatre tiennent, en 1 si l'un tombe ou reste incertain, en 2 sans .claude/dev-workflow.json.
@@ -8,6 +9,8 @@ set -uo pipefail
 source "$(dirname "$0")/config.sh" || { echo "✗ config.sh introuvable : plugin incomplet"; exit 2; }
 dw_require_config
 
+shared_only=0
+if [ "${1:-}" = "--shared" ]; then shared_only=1; shift; fi
 base="${1:-HEAD}"
 cfg=$(dw_config_file)
 label_simple=$(dw_get .triage.labels.simple); label_simple=${label_simple:-simple}
@@ -24,8 +27,10 @@ fail=0
 ko() { echo "✗ $1"; fail=1; }
 ok() { echo "✓ $1"; }
 
-# 1. une seule app
-if [ "$(jq -r '.apps // {} | length' "$cfg")" -eq 0 ]; then
+# 1. une seule app (pas en --shared)
+if [ "$shared_only" -eq 1 ]; then
+  :
+elif [ "$(jq -r '.apps // {} | length' "$cfg")" -eq 0 ]; then
   ko "une seule app : incertain (pas de clé « apps » dans la config)"
 else
   apps=$(while IFS= read -r f; do
@@ -47,6 +52,10 @@ check migrations "migration"
 check rights "droits"
 check shared "code partagé"
 
+if [ "$shared_only" -eq 1 ]; then
+  if [ "$fail" -eq 0 ]; then echo "→ diff hors partagé : skip: blast-radius"; else echo "→ /dev-workflow:blast-radius avant code-review"; fi
+  exit "$fail"
+fi
 echo "à juger : 5. aucun écran ni parcours hors maquette ; 6. le comportement tient en une phrase vérifiable"
 if [ "$fail" -eq 0 ]; then echo "→ ${label_simple} (si 5 et 6 tiennent)"; else echo "→ ${label_complex}"; fi
 exit "$fail"
