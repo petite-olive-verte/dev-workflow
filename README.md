@@ -13,7 +13,8 @@ un board qui suit le travail.
 | `.claude-plugin/` | Le manifeste du plugin (`plugin.json`, avec ses dépendances `mattpocock-skills` et `pstack`) et sa marketplace (`marketplace.json`). |
 | `skills/setup-dev-workflow/SKILL.md` | Le skill qui installe le workflow dans un repo (`CLAUDE.md`, config, template de PR, template d'issue). C'est aussi la **seule source** des règles. |
 | `skills/open-pr/`, `skills/epic-end/` | Ouvrir une PR et finir une epic, avec leurs scripts de vérification (`pr-check.sh`, `epic-sweep.sh`). |
-| `hooks/` | Les garde-fous de session : `guard-validation.sh` (confirmation avant commit, push, PR, merge, fermeture d'issue) et `welcome.sh` (rappel des règles). Inactifs dans un repo sans `.claude/dev-workflow.json`. |
+| `hooks/` | Les garde-fous de session : `guard-validation.sh` (confirmation avant commit, push, PR, merge, fermeture d'issue), `welcome.sh` (rappel des règles) et `upstream-check.sh` (contrôle des skills amont, voir plus bas). Inactifs dans un repo sans `.claude/dev-workflow.json`. |
+| `upstream.json` | Les skills amont que le cycle appelle, par plugin. Le seul endroit où on les nomme. |
 | `skills/blast-radius/` | L'enveloppe du `blast-radius` de pstack : le modèle peut la lancer (l'amont ne le permet pas), elle lit le fichier amont à chaque appel et écarte l'`arena`. Déclenchée par `issue-scope.sh --shared`. |
 | `scripts/config.sh` | La lecture de `.claude/dev-workflow.json`, partagée par les hooks et les scripts. |
 | `scripts/upstream-skill.sh` | Le chemin du `SKILL.md` d'un skill amont installé, lu dans `installed_plugins.json` (le cache est versionné). |
@@ -117,3 +118,17 @@ Sans ce fichier, les hooks se taisent et les scripts refusent de tourner (sortie
 On modifie ce dépôt, on lance `bash tests/run.sh`, on commite et on pousse sur `main`. Le plugin n'a
 pas de numéro de version : chaque commit de `main` en est une, et les machines en auto-update la
 reçoivent au démarrage d'une session.
+
+## Les amonts qui bougent
+
+Matt Pocock et pstack se mettent à jour seuls. À chaque démarrage de session, dans un repo configuré,
+`upstream-check.sh` compare les plugins installés à `upstream.json` et à l'état de la session précédente
+(rangé dans `${CLAUDE_PLUGIN_DATA}`, hors des dépôts) :
+
+- un skill de `upstream.json` introuvable, ou un amont désinstallé : un « ✗ » qui le nomme, en tête,
+  affiché à l'utilisateur à chaque session tant que ça dure ;
+- une nouvelle version, des skills ajoutés ou retirés : une ligne par amont, dite une seule fois ;
+- rien de changé : rien.
+
+Quand un skill appelé disparaît, on adapte le cycle (et `upstream.json`), ou on fige cet amont le temps
+de s'adapter. Le contrôle ne lit que des fichiers locaux (environ une seconde) et ne bloque jamais la session.
