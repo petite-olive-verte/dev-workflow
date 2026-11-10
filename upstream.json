@@ -20,6 +20,9 @@
     "no-comments",
     "blast-radius",
     "reflect",
-    "correct"
+    "correct",
+    "create-formal-verification-skill",
+    "maintain-formal-verification-skill",
+    "principle-test-behavior-not-implementation"
   ]
 }

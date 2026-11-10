@@ -70,6 +70,15 @@ list="$ROOT/upstream.json"
 assert_contains "$(jq -r '.["mattpocock-skills@mattpocock"] | join(",")' "$list")" "code-review"
 assert_contains "$(jq -r '.["pstack@cursor-plugins"] | join(",")' "$list")" "blast-radius"
 
+it "chaque skill pstack que nomme le plugin est dans la liste contrôlée au démarrage"
+named=$(grep -rhoE 'pstack(:|@cursor-plugins )[a-z0-9-]+' "$ROOT/skills" "$ROOT/hooks" "$ROOT/templates" "$ROOT/README.md" \
+  | sed -E 's/^pstack(:|@cursor-plugins )//' | sort -u)
+listed=$(jq -r '.["pstack@cursor-plugins"][]' "$list" | sort -u)
+missing=$(comm -23 <(echo "$named") <(echo "$listed") | paste -sd, -)
+if [ -z "$named" ]; then fail "aucun skill pstack trouvé dans le plugin : le motif du test ne lit plus les citations"
+elif [ -n "$missing" ]; then fail "à ajouter à upstream.json : $missing"
+else pass; fi
+
 it "contre les vrais amonts installés sur cette machine, aucun skill appelé ne manque"
 real="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json"
 if [ -f "$real" ]; then
