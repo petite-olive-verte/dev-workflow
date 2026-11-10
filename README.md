@@ -119,6 +119,23 @@ On modifie ce dépôt, on lance `bash tests/run.sh`, on commite et on pousse sur
 pas de numéro de version : chaque commit de `main` en est une, et les machines en auto-update la
 reçoivent au démarrage d'une session.
 
+## Ce que le cycle prend à pstack
+
+Le cycle appelle des skills de [pstack](https://github.com/cursor/plugins/tree/main/pstack), lus dans le
+plugin installé, jamais copiés. Ils ne se lancent qu'à la main (`disable-model-invocation`) : le
+développeur les tape, ou le plugin lit le fichier amont pour l'agent. Leur liste est dans `upstream.json`,
+leurs règles dans `setup-dev-workflow`. En plus de `blast-radius`, `reflect` et `correct`, deux méthodes
+viennent de pstack :
+
+- **la vérification formelle** : `create-formal-verification-skill` écrit le modèle d'une promesse du repo
+  et un skill `verify-*` propre au repo, que l'agent suit quand un diff touche le code couvert ;
+  `maintain-formal-verification-skill` remet le modèle en phase avec le code ;
+- **le filtre de tests** : `principle-test-behavior-not-implementation`, qui ne garde que les tests qui
+  cassent quand le comportement casse et tiennent quand seul l'intérieur change.
+
+Un test vérifie que chaque skill pstack nommé par le plugin (`/pstack:<nom>` ou
+`upstream-skill.sh pstack@cursor-plugins <nom>`) figure dans `upstream.json`.
+
 ## Les amonts qui bougent
 
 Matt Pocock et pstack se mettent à jour seuls. À chaque démarrage de session, dans un repo configuré,
