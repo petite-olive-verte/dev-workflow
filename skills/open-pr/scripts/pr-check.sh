@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # Vérifie qu'une PR est bien liée à son issue et posée sur le board. Lecture seule.
 #   pr-check.sh <numéro de PR>
-# Sort en 1 si un contrôle échoue : « liée » ne s'écrit qu'après un 0.
+# Sort en 1 si un contrôle échoue : « liée » ne s'écrit qu'après un 0. Sort en 2 sans .claude/dev-workflow.json.
+# Se lance depuis le repo : la config et `gh` lisent tous deux le répertoire courant.
 set -uo pipefail
+source "$(dirname "$0")/../../../scripts/config.sh" || { echo "✗ config.sh introuvable : plugin incomplet"; exit 2; }
+dw_require_config
 
 pr="${1:?usage: pr-check.sh <numéro de PR>}"
+epic_prefix=$(dw_get .epicBranchPrefix)
+project_owner=$(dw_get .project.owner)
+project_number=$(dw_get .project.number)
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner) || { echo "gh repo view a échoué"; exit 1; }
 fail=0
 ko() { echo "✗ $1"; fail=1; }
@@ -31,7 +37,7 @@ else
   fi
   # Vers une branche d'epic GitHub ne remplit pas closingIssuesReferences : on vérifie le corps (ci-dessus).
   case "$base" in
-    epic/*) ok "base $base : closingIssuesReferences vide attendu, corps vérifié" ;;
+    "$epic_prefix"*) ok "base $base : closingIssuesReferences vide attendu, corps vérifié" ;;
     *) n=$(jq '.closingIssuesReferences | length' <<<"$json")
        [ "$n" -gt 0 ] && ok "closingIssuesReferences : $n" || ko "closingIssuesReferences vide vers $base" ;;
   esac
@@ -39,7 +45,7 @@ fi
 
 # La carte de la PR est sur le board.
 col=$(jq -r '.projectItems[0].status.name // empty' <<<"$json")
-[ -n "$col" ] && ok "carte de la PR : « $col »" || ko "PR absente du board (gh project item-add <N° du Project> --owner <owner> --url <PR>)"
+[ -n "$col" ] && ok "carte de la PR : « $col »" || ko "PR absente du board (gh project item-add ${project_number:-<N° du Project>} --owner ${project_owner:-<owner>} --url <PR>)"
 
 # La carte de l'issue : même colonne que la PR, et la PR liée y figure.
 target="${closes:-$issue}"

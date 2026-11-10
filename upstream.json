@@ -1,0 +1,28 @@
+{
+  "mattpocock-skills@mattpocock": [
+    "grilling",
+    "grill-with-docs",
+    "to-tickets",
+    "implement",
+    "tdd",
+    "code-review",
+    "diagnosing-bugs",
+    "prototype",
+    "improve-codebase-architecture",
+    "setup-matt-pocock-skills"
+  ],
+  "pstack@cursor-plugins": [
+    "setup-pstack",
+    "how",
+    "why",
+    "interrogate",
+    "sharpen",
+    "no-comments",
+    "blast-radius",
+    "reflect",
+    "correct",
+    "create-formal-verification-skill",
+    "maintain-formal-verification-skill",
+    "principle-test-behavior-not-implementation"
+  ]
+}
