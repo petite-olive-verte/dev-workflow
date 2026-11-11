@@ -18,13 +18,15 @@ Une fois, avant la PR d'epic, pour chaque app touchée, sur le diff de la featur
 ## 2. Récap, procédure de test, résultats
 
 - **Récap** : pour chaque issue, sa PR mergée (numéro, ce qui change) ou « non livrée » et pourquoi ; ce qui est reporté (issue créée) ; les écarts à la maquette, à l'issue, aux ADR.
+- **Critère de fin** : celui de chaque issue, cité avec la preuve qui le tient. S'il n'est pas atteint, on le dit au développeur, qui choisit : retirer le `Closes` de la PR d'epic, ou ouvrir d'abord l'issue de suite. Une PR d'epic ne ferme pas en silence une issue dont le critère tombe.
+- **Gestes faits à la main** : chaque changement fait à la main pendant l'epic, sur une machine ou dans un réglage du dépôt (variable, ruleset, secret), avec l'étape commitée qui le refait. Ce qui ne vit que dans un scratchpad est « non livré ».
 - **Procédure de test locale**, exécutable pas à pas : prérequis, commande de fixtures de l'epic (local et dev), comptes de seed sans mot de passe, un parcours par fonctionnalité, un cas de refus, le non vérifié à la main.
 - **Résultats relus**, jamais cités de mémoire : run complet de chaque app, mutation, CI de la PR d'epic.
 
 ## 3. Les commentaires dans l'issue de l'epic
 
 - **« Fin d'epic »** : le récap et la procédure, mis à jour au fil des correctifs. La PR d'epic reprend le même contenu et renvoie vers l'issue.
-- **« Recette »** : un titre par parcours (avec les numéros d'issues), une case `- [ ]` par constat numérotée (A1, A2…), ce qui doit être vrai après « Attendu » ; la branche, les adresses, les comptes, les données de départ, les refus, le non vérifié. Mise à jour dans le même commentaire quand une issue s'ajoute.
+- **« Recette »** : un titre par parcours (avec les numéros d'issues), une case `- [ ]` par constat numérotée (A1, A2…), ce qui doit être vrai après « Attendu » ; la branche, les adresses, les comptes, les données de départ, les refus, le non vérifié. Mise à jour dans le même commentaire quand une issue s'ajoute. Une case qui change un état valable pour tout le dépôt (variable, ruleset, secret) dit son effet sur les autres branches une fois l'epic mergée, et préfère un essai limité (une branche, un label).
 
 ## 4. Apprendre de l'epic : reflect, puis correct
 
