@@ -2,6 +2,8 @@
 # Balaie les cartes d'une epic : pour chaque issue, sa colonne et ses PR. Lecture seule.
 #   epic-sweep.sh <slug>      (le slug du label `epic:<slug>`)
 # Une requête GraphQL aliasée pour toutes les issues ; jamais `gh project item-list`.
+# Une PR compte pour une issue si elle la ferme : « (#N) » dans son titre ou « Closes #N » dans son corps.
+# Une simple mention ne compte pas (GitHub ne relie pas une PR vers une branche d'epic à son issue).
 # Sort en 1 si une carte est incohérente avec l'état de sa PR. Sort en 2 sans .claude/dev-workflow.json.
 # Se lance depuis le repo : la config et `gh` lisent tous deux le répertoire courant.
 set -uo pipefail
@@ -21,7 +23,7 @@ nums=$(gh issue list --repo "$repo" --label "epic:$slug" --state all --limit 100
 
 q="query{ repository(owner:\"${repo%/*}\",name:\"${repo#*/}\"){"
 for n in $nums; do
-  q+=" i$n:issue(number:$n){ number title state projectItems(first:3){nodes{status:fieldValueByName(name:\"Status\"){... on ProjectV2ItemFieldSingleSelectValue{name}}}} timelineItems(first:30,itemTypes:[CROSS_REFERENCED_EVENT]){nodes{... on CrossReferencedEvent{source{... on PullRequest{number state merged baseRefName}}}}} }"
+  q+=" i$n:issue(number:$n){ number title state projectItems(first:3){nodes{status:fieldValueByName(name:\"Status\"){... on ProjectV2ItemFieldSingleSelectValue{name}}}} timelineItems(first:30,itemTypes:[CROSS_REFERENCED_EVENT]){nodes{... on CrossReferencedEvent{source{... on PullRequest{number state merged baseRefName title body}}}}} }"
 done
 q+=" } }"
 
@@ -33,8 +35,10 @@ while IFS=$'\t' read -r num state col prs warn; do
   printf '#%-5s %-7s %-12s %s\n' "$num" "$state" "${col:-hors board}" "${prs:-aucune PR}"
   [ -n "$warn" ] && { echo "       ✗ $warn"; fail=1; }
 done < <(jq -r --arg prefix "$epic_prefix" --arg base "$default_branch" --argjson c "$columns" '
+  def closes($n): ((.title // "") | test("\\(#\($n)\\)"))
+    or ((.body // "") | test("(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?)[: ]+#\($n)([^0-9]|$)"));
   .data.repository | to_entries[] | .value as $i |
-  ([$i.timelineItems.nodes[].source | select(.number != null and (.baseRefName | startswith($prefix)))] | unique_by(.number)) as $prs |
+  ([$i.timelineItems.nodes[].source | select(.number != null and (.baseRefName | startswith($prefix)) and closes($i.number))] | unique_by(.number)) as $prs |
   ($i.projectItems.nodes[0].status.name // "") as $col |
   (if ($prs | map(select(.merged)) | length) > 0 and ($col == $c.inProgress or $col == $c.inReview or $col == "")
      then "PR mergée dans l'"'"'epic mais carte « \($col) » : doit être « \($c.inEpic) »"
