@@ -1,46 +1,46 @@
 # dev-workflow
 
-Mon workflow de développement avec Claude Code, versionné, sous forme de plugin.
+My development workflow with Claude Code, versioned and packaged as a plugin.
 
-Il s'appuie sur les skills de [Matt Pocock](https://github.com/mattpocock/skills) et ajoute mes règles :
-une epic par lot d'issues, des validations humaines, des tests à trois niveaux, une PR liée à son issue,
-un board qui suit le travail.
+It builds on the skills from [Matt Pocock](https://github.com/mattpocock/skills) and adds my own rules:
+one epic per batch of issues, human approvals, tests at three levels, a PR linked to its issue,
+a board that tracks the work.
 
-## Contenu
+## Contents
 
-| Chemin | Rôle |
+| Path | Role |
 |---|---|
-| `.claude-plugin/` | Le manifeste du plugin (`plugin.json`, avec ses dépendances `mattpocock-skills` et `pstack`) et sa marketplace (`marketplace.json`). |
-| `skills/setup-dev-workflow/SKILL.md` | Le skill qui installe le workflow dans un repo (`CLAUDE.md`, config, template de PR, template d'issue). C'est aussi la **seule source** des règles. |
-| `skills/open-pr/`, `skills/epic-end/` | Ouvrir une PR et finir une epic, avec leurs scripts de vérification (`pr-check.sh`, `epic-sweep.sh`). |
-| `hooks/` | Les garde-fous de session : `guard-validation.sh` (confirmation avant commit, push, PR, merge, fermeture d'issue), `welcome.sh` (rappel des règles) et `upstream-check.sh` (contrôle des skills amont, voir plus bas). Inactifs dans un repo sans `.claude/dev-workflow.json`. |
-| `upstream.json` | Les skills amont que le cycle appelle, par plugin. Le seul endroit où on les nomme. |
-| `skills/save/` | `/dev-workflow:save` : enregistrer la session pour la reprendre dans une session neuve (fiche `REPRISE.md`, copie du non commité, mémoire), sans rien commiter. Appelé à la main seulement. |
-| `skills/blast-radius/` | L'enveloppe du `blast-radius` de pstack : le modèle peut la lancer (l'amont ne le permet pas), elle lit le fichier amont à chaque appel et écarte l'`arena`. Déclenchée par `issue-scope.sh --shared`. |
-| `scripts/config.sh` | La lecture de `.claude/dev-workflow.json`, partagée par les hooks et les scripts. |
-| `scripts/upstream-skill.sh` | Le chemin du `SKILL.md` d'un skill amont installé, lu dans `installed_plugins.json` (le cache est versionné). |
-| `templates/` | Ce qui reste propre à chaque repo : le modèle de config (`dev-workflow.json`) et le hook `format.sh`, à adapter à la stack. |
-| `tests/` | Les tests des hooks, des scripts et du manifeste : `bash tests/run.sh`. |
+| `.claude-plugin/` | The plugin manifest (`plugin.json`, with its dependencies `mattpocock-skills` and `pstack`) and its marketplace (`marketplace.json`). |
+| `skills/setup-dev-workflow/SKILL.md` | The skill that installs the workflow in a repo (`CLAUDE.md`, config, PR template, issue template). It is also the **single source** of the rules. |
+| `skills/open-pr/`, `skills/epic-end/` | Open a PR and finish an epic, with their check scripts (`pr-check.sh`, `epic-sweep.sh`). |
+| `hooks/` | The session guardrails: `guard-validation.sh` (confirmation before commit, push, PR, merge, closing an issue), `welcome.sh` (reminder of the rules) and `upstream-check.sh` (check of the upstream skills, see below). Inactive in a repo without `.claude/dev-workflow.json`. |
+| `upstream.json` | The upstream skills the cycle calls, by plugin. The only place where they are named. |
+| `skills/save/` | `/dev-workflow:save`: save the session to pick it up in a fresh session (`REPRISE.md` handoff note, copy of uncommitted work, memory), without committing anything. Called by hand only. |
+| `skills/blast-radius/` | The wrapper around pstack's `blast-radius`: the model can launch it (upstream does not allow that), it reads the upstream file on every call and leaves out the `arena`. Triggered by `issue-scope.sh --shared`. |
+| `scripts/config.sh` | Reads `.claude/dev-workflow.json`, shared by the hooks and the scripts. |
+| `scripts/upstream-skill.sh` | The path to the `SKILL.md` of an installed upstream skill, read from `installed_plugins.json` (the cache is versioned). |
+| `templates/` | What stays specific to each repo: the config template (`dev-workflow.json`) and the `format.sh` hook, to adapt to the stack. |
+| `tests/` | Tests for the hooks, the scripts and the manifest: `bash tests/run.sh`. |
 
-## Le flow en bref
+## The flow at a glance
 
-1. **Une fois par machine** : installer le plugin (ci-dessous).
-2. **Une fois par repo** : `/dev-workflow:setup-dev-workflow`, puis `setup-matt-pocock-skills`.
-3. **Par epic** : `grill-with-docs` sur le lot, `to-tickets` si le découpage est mauvais, une branche `epic/<slug>`, des fixtures pour tester sur dev.
-4. **Par issue** : `implement` (TDD, `code-review` ; la mutation se joue une fois par epic, sauf hors epic), arrêt avant commit, PR « Closes #N » vers l'epic, sans CI ; plusieurs issues indépendantes peuvent se mener en parallèle.
-5. **Fin d'epic** : récap, procédure de test, recette à cases à cocher, accord avant le merge.
-6. **Toutes les 2 ou 3 epics** : `improve-codebase-architecture`.
+1. **Once per machine**: install the plugin (below).
+2. **Once per repo**: `/dev-workflow:setup-dev-workflow`, then `setup-matt-pocock-skills`.
+3. **Per epic**: `grill-with-docs` on the batch, `to-tickets` if the split is wrong, an `epic/<slug>` branch, fixtures to test on dev.
+4. **Per issue**: `implement` (TDD, `code-review`; mutation testing runs once per epic, except outside an epic), stop before commit, PR "Closes #N" into the epic, no CI; several independent issues can be worked on in parallel.
+5. **End of epic**: recap, test procedure, acceptance checklist with checkboxes, approval before the merge.
+6. **Every 2 or 3 epics**: `improve-codebase-architecture`.
 
-Les détails, les agents délégués (D1 à D3) et les règles de test, de board et de preuve sont dans le skill.
+The details, the delegated agents (D1 to D3) and the rules for tests, the board and proof are in the skill.
 
-## Installer
+## Install
 
-### Les amonts, une fois par machine
+### Upstream plugins, once per machine
 
-Deux plugins, chacun depuis le dépôt de son auteur, jamais copiés ni modifiés ici :
-[Matt Pocock](https://github.com/mattpocock/skills) et [pstack](https://github.com/cursor/plugins/tree/main/pstack)
-(Lauren Tan, Cursor). Une seule installation de chacun : deux plugins du même nom se masquent, et la
-session tourne alors sur une version qu'on n'a pas choisie.
+Two plugins, each from its author's repository, never copied or modified here:
+[Matt Pocock](https://github.com/mattpocock/skills) and [pstack](https://github.com/cursor/plugins/tree/main/pstack)
+(Lauren Tan, Cursor). Install each one only once: two plugins with the same name shadow each other, and the
+session then runs on a version you did not choose.
 
 ```bash
 claude plugin marketplace add mattpocock/skills
@@ -49,8 +49,8 @@ claude plugin marketplace add cursor/plugins
 claude plugin install pstack@cursor-plugins
 ```
 
-L'auto-update est coupé par défaut pour une marketplace tierce. On l'active dans `~/.claude/settings.json`,
-sur l'entrée de chaque marketplace (la CLI n'a pas d'option pour ça ; `/plugin` > Marketplaces le fait aussi) :
+Auto-update is off by default for a third-party marketplace. Turn it on in `~/.claude/settings.json`,
+on each marketplace's entry (the CLI has no option for this; `/plugin` > Marketplaces does it too):
 
 ```json
 "extraKnownMarketplaces": {
@@ -59,24 +59,24 @@ sur l'entrée de chaque marketplace (la CLI n'a pas d'option pour ça ; `/plugin
 }
 ```
 
-Puis, dans une session neuve : `/pstack:setup-pstack`. Il écrit `~/.claude/rules/pstack-models.md` (un
-modèle par rôle ; sous Claude Code, Grok n'existe pas : les rôles « code » prennent le modèle de la session).
+Then, in a fresh session: `/pstack:setup-pstack`. It writes `~/.claude/rules/pstack-models.md` (one
+model per role; Grok does not exist under Claude Code, so the "code" roles take the session's model).
 
-Vérifier : `claude plugin list` montre une seule entrée `mattpocock-skills` et une entrée `pstack`.
+Check: `claude plugin list` shows a single `mattpocock-skills` entry and one `pstack` entry.
 
-### Ce dépôt
+### This repository
 
 ```bash
 claude plugin marketplace add petite-olive-verte/dev-workflow
 claude plugin install dev-workflow@dev-workflow
 ```
 
-L'installation ajoute aussi ses dépendances, `mattpocock-skills@mattpocock` et `pstack@cursor-plugins`,
-si elles manquent (la marketplace les autorise par `allowCrossMarketplaceDependenciesOn`).
+The install also adds its dependencies, `mattpocock-skills@mattpocock` and `pstack@cursor-plugins`,
+if they are missing (the marketplace allows them through `allowCrossMarketplaceDependenciesOn`).
 
-Le dépôt est privé : git l'atteint avec les identifiants de la machine (clé SSH ou `gh auth setup-git`),
-sans token à part. L'auto-update en arrière-plan passe par le même chemin, sans invite ; s'il échoue,
-c'est en silence et l'ancienne version reste. Pour l'activer, dans `~/.claude/settings.json` :
+The repository is private: git reaches it with the machine's credentials (SSH key or `gh auth setup-git`),
+with no separate token. Background auto-update goes the same way, with no prompt. If it fails,
+it fails silently and the old version stays. To turn it on, in `~/.claude/settings.json`:
 
 ```json
 "extraKnownMarketplaces": {
@@ -84,69 +84,69 @@ c'est en silence et l'ancienne version reste. Pour l'activer, dans `~/.claude/se
 }
 ```
 
-Une machine qui avait l'ancienne installation par lien symbolique la retire, sinon deux
-`setup-dev-workflow` se répondent : `rm ~/.claude/skills/setup-dev-workflow`.
+A machine that had the old symlink install removes it, otherwise two
+`setup-dev-workflow` skills compete with each other: `rm ~/.claude/skills/setup-dev-workflow`.
 
-## Configurer un repo
+## Configure a repo
 
-`/dev-workflow:setup-dev-workflow` écrit `.claude/dev-workflow.json` à partir de `templates/dev-workflow.json` :
+`/dev-workflow:setup-dev-workflow` writes `.claude/dev-workflow.json` from `templates/dev-workflow.json`:
 
-| Clé | Rôle | Défaut si absente |
+| Key | Role | Default if missing |
 |---|---|---|
-| `name` | Le nom du projet, dans l'accueil de session | « de développement » |
-| `developer` | Qui valide, nommé dans les confirmations | « le développeur » |
-| `language` | La langue des échanges | « la langue du repo » |
-| `defaultBranch` | La branche où une PR mergée vaut « Done » | `main` |
-| `epicBranchPrefix` | Le préfixe des branches d'epic | `epic/` |
-| `project.owner`, `project.number` | Le GitHub Project du board | — |
-| `project.id`, `project.statusFieldId` | Les ids GraphQL du Project et de son champ Status, pour déplacer une carte | — |
-| `columns.inProgress`, `inReview`, `inEpic`, `done` | Les noms des colonnes du board | `In progress`, `In review`, `In epic`, `Done` |
-| `columnIds.inProgress`, `inReview`, `inEpic`, `done` | Les ids de ces colonnes | — |
-| `apps` | Le dossier de chaque app (`{"web": "web/"}`), pour le critère « une seule app » du tri | — (critère incertain) |
-| `triage.labels.simple`, `triage.labels.complex` | Les labels du tri | `simple`, `complexe` |
-| `triage.paths.contract`, `migrations`, `rights`, `shared` | Les chemins des critères 2 à 4 du tri : préfixes, `*` et `**` acceptés | — |
+| `name` | The project name, in the session welcome | "de développement" |
+| `developer` | Who approves, named in the confirmations | "le développeur" |
+| `language` | The language used in conversation | "la langue du repo" |
+| `defaultBranch` | The branch where a merged PR counts as "Done" | `main` |
+| `epicBranchPrefix` | The prefix for epic branches | `epic/` |
+| `project.owner`, `project.number` | The GitHub Project for the board | — |
+| `project.id`, `project.statusFieldId` | The GraphQL ids of the Project and of its Status field, to move a card | — |
+| `columns.inProgress`, `inReview`, `inEpic`, `done` | The names of the board columns | `In progress`, `In review`, `In epic`, `Done` |
+| `columnIds.inProgress`, `inReview`, `inEpic`, `done` | The ids of those columns | — |
+| `apps` | The folder of each app (`{"web": "web/"}`), for the "single app" triage criterion | — (criterion uncertain) |
+| `triage.labels.simple`, `triage.labels.complex` | The triage labels | `simple`, `complexe` |
+| `triage.paths.contract`, `migrations`, `rights`, `shared` | The paths for triage criteria 2 to 4: prefixes, `*` and `**` allowed | — |
 
-Le tri se vérifie sur un diff avec `scripts/issue-scope.sh [<base>]` : sortie 0 si les critères 1 à 4
-tiennent, 1 si l'un tombe ou reste incertain (les critères 5 et 6 restent à juger).
+Check the triage on a diff with `scripts/issue-scope.sh [<base>]`: exit 0 if criteria 1 to 4
+hold, 1 if one of them fails or stays uncertain (criteria 5 and 6 are still a judgment call).
 
-Une valeur vide ou absente prend le défaut ; les défauts vivent dans `scripts/config.sh`. Le dépôt GitHub
-n'est pas dans la config : les scripts le lisent avec `gh repo view`, depuis le répertoire courant.
+An empty or missing value takes the default. The defaults live in `scripts/config.sh`. The GitHub repository
+is not in the config: the scripts read it with `gh repo view`, from the current directory.
 
-Sans ce fichier, les hooks se taisent et les scripts refusent de tourner (sortie 2), avec un message qui le dit.
+Without this file, the hooks stay silent and the scripts refuse to run (exit 2), with a message that says so.
 
-## Mettre à jour
+## Update
 
-On modifie ce dépôt, on lance `bash tests/run.sh`, on commite et on pousse sur `main`. Le plugin n'a
-pas de numéro de version : chaque commit de `main` en est une, et les machines en auto-update la
-reçoivent au démarrage d'une session.
+Change this repository, run `bash tests/run.sh`, commit and push to `main`. The plugin has
+no version number: every commit on `main` is one, and machines with auto-update
+get it when a session starts.
 
-## Ce que le cycle prend à pstack
+## What the cycle takes from pstack
 
-Le cycle appelle des skills de [pstack](https://github.com/cursor/plugins/tree/main/pstack), lus dans le
-plugin installé, jamais copiés. Ils ne se lancent qu'à la main (`disable-model-invocation`) : le
-développeur les tape, ou le plugin lit le fichier amont pour l'agent. Leur liste est dans `upstream.json`,
-leurs règles dans `setup-dev-workflow`. En plus de `blast-radius`, `reflect` et `correct`, deux méthodes
-viennent de pstack :
+The cycle calls skills from [pstack](https://github.com/cursor/plugins/tree/main/pstack), read from the
+installed plugin, never copied. They only run by hand (`disable-model-invocation`): the
+developer types them, or the plugin reads the upstream file for the agent. Their list is in `upstream.json`,
+their rules in `setup-dev-workflow`. Besides `blast-radius`, `reflect` and `correct`, two methods
+come from pstack:
 
-- **la vérification formelle** : `create-formal-verification-skill` écrit le modèle d'une promesse du repo
-  et un skill `verify-*` propre au repo, que l'agent suit quand un diff touche le code couvert ;
-  `maintain-formal-verification-skill` remet le modèle en phase avec le code ;
-- **le filtre de tests** : `principle-test-behavior-not-implementation`, qui ne garde que les tests qui
-  cassent quand le comportement casse et tiennent quand seul l'intérieur change.
+- **formal verification**: `create-formal-verification-skill` writes the model of a guarantee the repo makes
+  and a repo-specific `verify-*` skill, which the agent follows when a diff touches the covered code;
+  `maintain-formal-verification-skill` brings the model back in line with the code;
+- **the test filter**: `principle-test-behavior-not-implementation`, which keeps only the tests that
+  break when the behavior breaks and still pass when only the internals change.
 
-Un test vérifie que chaque skill pstack nommé par le plugin (`/pstack:<nom>` ou
-`upstream-skill.sh pstack@cursor-plugins <nom>`) figure dans `upstream.json`.
+A test checks that every pstack skill the plugin names (`/pstack:<nom>` or
+`upstream-skill.sh pstack@cursor-plugins <nom>`) is listed in `upstream.json`.
 
-## Les amonts qui bougent
+## When upstream plugins change
 
-Matt Pocock et pstack se mettent à jour seuls. À chaque démarrage de session, dans un repo configuré,
-`upstream-check.sh` compare les plugins installés à `upstream.json` et à l'état de la session précédente
-(rangé dans `${CLAUDE_PLUGIN_DATA}`, hors des dépôts) :
+Matt Pocock and pstack update on their own. At each session start, in a configured repo,
+`upstream-check.sh` compares the installed plugins with `upstream.json` and with the state of the previous session
+(kept in `${CLAUDE_PLUGIN_DATA}`, outside the repositories):
 
-- un skill de `upstream.json` introuvable, ou un amont désinstallé : un « ✗ » qui le nomme, en tête,
-  affiché à l'utilisateur à chaque session tant que ça dure ;
-- une nouvelle version, des skills ajoutés ou retirés : une ligne par amont, dite une seule fois ;
-- rien de changé : rien.
+- a skill from `upstream.json` that cannot be found, or an upstream that was uninstalled: a "✗" that names it, at the top,
+  shown to the user every session for as long as it lasts;
+- a new version, skills added or removed: one line per upstream, shown only once;
+- nothing changed: nothing.
 
-Quand un skill appelé disparaît, on adapte le cycle (et `upstream.json`), ou on fige cet amont le temps
-de s'adapter. Le contrôle ne lit que des fichiers locaux (environ une seconde) et ne bloque jamais la session.
+When a skill the cycle calls disappears, adapt the cycle (and `upstream.json`), or pin that upstream while
+you adapt. The check reads only local files (about one second) and never blocks the session.
